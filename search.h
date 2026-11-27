@@ -7,10 +7,11 @@
 
 #pragma once
 
+#include <queue>
+#include <vector>
+
 #include "mothership.h"
 #include "seafloor_survey.h"
-
-// #include "examples/robot_selector.h" // EXAMPLE
 
 class Search
 {
@@ -20,12 +21,39 @@ public:
   SearchResult findShipwreck(); // REQUIRED
 
 private:
+  struct Candidate
+  {
+    long long score;
+    int robot;
+    unsigned stamp;
+
+    // std::priority_queue is a MAX-heap on operator<
+    bool operator<(const Candidate &other) const
+    {
+      if (score != other.score)
+      {
+        return score < other.score;
+      }
+      return robot > other.robot; // tie: prefer the lower robot index
+    }
+  };
+
+  void buildReachableEnds();
+  bool isExhausted(int robot) const;
+  long long scoreRobot(int robot) const;
+  void pushRobot(int robot);
+  int popBestRobot();
+  void compactFrontier();
+  int frontierLimit() const;
+  int leftOf(int robot) const;
+  int rightOf(int robot) const;
+
   Mothership &mothership; // REQUIRED
 
-  SeafloorSurvey seafloorSurvey; // OPTIONAL
+  SeafloorSurvey seafloorSurvey;
 
-  // int robotsExplored = 0; // EXAMPLE
-  // RobotSelector robotSelector; // EXAMPLE
-
-  // bool isReachable(int robot) const; // EXAMPLE
+  int robotCount = 0;
+  std::vector<int> reachableEnd;  // last segment each robot may occupy
+  std::vector<unsigned> stamp;    // lazy-invalidation counter per robot
+  std::priority_queue<Candidate> frontier;
 };
